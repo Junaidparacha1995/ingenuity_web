@@ -1,0 +1,126 @@
+{
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 30,
+      "excludeFiles": "{artifacts,attached_assets,deliverables,screenshots,backups,tests,assets,node_modules,.git,.agents}/**"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/about",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/careers",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/contact",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/industries",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/industries-ecommerce",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/industries-financial",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/industries-healthcare",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/industries-manufacturing",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/industries-professional",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/industries-realestate",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/industries-technology",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/services",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/services-ai",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/services-automation",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/services-integration",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/services-software",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/work",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/projects",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/case-studies",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/ai-maturity",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/build-your-system",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/terms",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/cookie-policy",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/sitemap",
+      "destination": "/api/index"
+    }
+  ]
+}
