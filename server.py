@@ -793,6 +793,9 @@ class RouterHandler(SimpleHTTPRequestHandler):
                 self.send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Expected form data"})
                 return
             forwarded, detail = post_intake_form(intake_url, intake_form_fields(data))
+            if not forwarded:
+                # Log the failure reason only (never the URL, which holds a token).
+                print(f"intake forward failed: {detail}", flush=True)
             response["forwardedToBothFormWebhooks"] = len(webhook_urls) == 2
             response["forwardedToIntakeApp"] = forwarded
             if not forwarded:
