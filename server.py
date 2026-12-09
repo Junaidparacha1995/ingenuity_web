@@ -3,7 +3,7 @@
 
 The browser never receives provider credentials. Contact/email and Calendly
 events are normalized here and forwarded to one configured webhook, while
-chat requests are sent to OpenAI from the server.
+chat requests are sent to DeepSeek from the server.
 """
 
 from __future__ import annotations
@@ -492,10 +492,10 @@ def classify_lead(payload: dict) -> dict:
     return normalized
 
 
-def openai_answer(question: str, context: list[dict[str, str]], page: str) -> str:
-    api_key = os.environ.get("OPENAI_API_KEY", "").strip()
+def ai_answer(question: str, context: list[dict[str, str]], page: str) -> str:
+    api_key = os.environ.get("DEEPSEEK_API_KEY", "").strip()
     if not api_key:
-        raise RuntimeError("OPENAI_API_KEY is not configured")
+        raise RuntimeError("DEEPSEEK_API_KEY is not configured")
 
     safe_context = []
     for item in context[:6]:
@@ -521,16 +521,19 @@ def openai_answer(question: str, context: list[dict[str, str]], page: str) -> st
         f"Current page: {page[:300]}\nWebsite context:\n{context_text or 'No matching source was found.'}"
     )
     payload = {
-        "model": os.environ.get("OPENAI_CHAT_MODEL", "gpt-4o-mini"),
+        "model": os.environ.get("DEEPSEEK_CHAT_MODEL", "deepseek-flash"),
         "messages": [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": question[:2000]},
         ],
         "temperature": 0.3,
         "max_tokens": 350,
+        # Thinking is on by default at DeepSeek; it would eat the token budget
+        # and slow a short website reply, so turn it off.
+        "thinking": {"type": "disabled"},
     }
     request = Request(
-        "https://api.openai.com/v1/chat/completions",
+        "https://api.deepseek.com/chat/completions",
         data=json_bytes(payload),
         headers={
             "Authorization": f"Bearer {api_key}",
@@ -543,9 +546,9 @@ def openai_answer(question: str, context: list[dict[str, str]], page: str) -> st
         with urlopen(request, timeout=25) as response:
             data = json.loads(response.read().decode("utf-8"))
     except HTTPError as error:
-        raise RuntimeError(f"OpenAI request failed with status {error.code}") from error
+        raise RuntimeError(f"DeepSeek request failed with status {error.code}") from error
     except (TimeoutError, URLError, OSError, json.JSONDecodeError) as error:
-        raise RuntimeError(f"OpenAI request failed: {type(error).__name__}") from error
+        raise RuntimeError(f"DeepSeek request failed: {type(error).__name__}") from error
 
     answer = (
         data.get("choices", [{}])[0]
@@ -553,7 +556,7 @@ def openai_answer(question: str, context: list[dict[str, str]], page: str) -> st
         .get("content", "")
     )
     if not isinstance(answer, str) or not answer.strip():
-        raise RuntimeError("OpenAI returned an empty answer")
+        raise RuntimeError("DeepSeek returned an empty answer")
     return answer.strip()
 
 
@@ -696,7 +699,7 @@ class RouterHandler(SimpleHTTPRequestHandler):
                 {
                     "ok": True,
                     "service": "ingenuity-systems-router",
-                    "openaiConfigured": bool(os.environ.get("OPENAI_API_KEY", "").strip()),
+                    "deepseekConfigured": bool(os.environ.get("DEEPSEEK_API_KEY", "").strip()),
                     "routerWebhookConfigured": bool(
                         os.environ.get("INGENUITY_ROUTER_WEBHOOK_URL", "").strip()
                         or os.environ.get("MAKE_WEBHOOK_URL", "").strip()
@@ -728,7 +731,7 @@ class RouterHandler(SimpleHTTPRequestHandler):
         if not isinstance(context, list):
             context = []
         try:
-            answer = openai_answer(question, context, str(payload.get("page", "")))
+            answer = ai_answer(question, context, str(payload.get("page", "")))
         except RuntimeError as error:
             self.send_json(HTTPStatus.BAD_GATEWAY, {"ok": False, "error": str(error)})
             return

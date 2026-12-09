@@ -1049,7 +1049,7 @@ if (revealTargets.length) {
   update('agent');
 })();
 
-// Global site-memory RAG assistant. Keep the OpenAI key server-side: set only a secure proxy URL here later.
+// Global site-memory RAG assistant. Keep the DeepSeek key server-side: set only a secure proxy URL here later.
 (function initGlobalAssistant() {
   if (document.querySelector('.site-assistant')) return;
   const CHAT_ENDPOINT = String(window.INGENUITY_CHAT_ENDPOINT || '/api/chat').trim();
