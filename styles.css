@@ -774,7 +774,7 @@ header.menu-open .mega-wrap{
 .contact-info h2{font-size:32px; margin-bottom:16px;}
 .contact-info p{color:var(--dark-grey); font-size:16px; margin-bottom:30px; max-width:420px;}
 .contact-detail{display:flex; gap:14px; align-items:flex-start; margin-bottom:20px;}
-.contact-detail .ic{width:40px; height:40px; border-radius:50%; background:var(--glass-dark-bg); backdrop-filter:blur(10px); border:1px solid var(--glass-dark-border); display:flex; align-items:center; justify-content:center; flex:none; color:var(--orange);}
+.contact-detail .ic{width:40px; height:40px; border-radius:50%; background:var(--glass-dark-bg); backdrop-filter:blur(10px); border:1px solid var(--glass-dark-border); display:flex; align-items:center; justify-content:center; flex:none; color:#fff;}
 .contact-detail .txt strong{display:block; font-family:'Manrope', sans-serif; font-size:14.5px;}
 .contact-detail .txt span{font-size:14px; color:var(--dark-grey);}
 form{display:flex; flex-direction:column; gap:18px;}
