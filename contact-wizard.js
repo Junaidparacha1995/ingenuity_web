@@ -39,11 +39,11 @@
   // Branching: the AI-usage question only matters for AI / automation / undecided leads.
   const AI_RELEVANT = ['ai-intelligent-systems', 'business-process-automation', 'multiple-capabilities', 'not-sure'];
   const steps = [
-    { key: 'interest', select: sel.interest, title: 'What can we help you with?', hint: 'Pick the closest fit — you can refine it later.' },
+    { key: 'interest', select: sel.interest, title: 'What can we help you with?', hint: 'Pick the closest fit. You can refine it later.' },
     { key: 'budget', select: sel.budget, title: 'What budget range are you working with?', hint: 'A rough range is fine. It helps us suggest the right approach.' },
     { key: 'timeline', select: sel.timeline, title: 'When are you looking to get started?', hint: '' },
     { key: 'ai', select: sel.ai, title: 'Are you using AI in your business today?', hint: '', show: () => AI_RELEVANT.includes(sel.interest.value) },
-    { key: 'contact', final: true, title: 'Where should we send our reply?', hint: 'Last step — just your contact details.' }
+    { key: 'contact', final: true, title: 'Where should we send our reply?', hint: 'Last step: just your contact details.' }
   ];
   const visible = () => steps.filter((s) => !s.show || s.show());
 
