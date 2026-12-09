@@ -1153,17 +1153,47 @@ if (revealTargets.length) {
     if (info.external) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
     return a;
   };
+  // Page names and "contact form" mentioned in a reply become links to the right page.
+  const PHRASES = (() => {
+    const list = knowledge.filter((d) => d.title.includes(' ')).map((d) => [d.title, d.href]);
+    list.push(['contact form', 'contact.html#contact-form'], ['strategy call', 'contact.html#contact-form']);
+    return list.sort((x, y) => y[0].length - x[0].length);
+  })();
+  const PHRASE_HREF = new Map(PHRASES.map(([t, h]) => [t.toLowerCase(), h]));
+  const PHRASE_SRC = '\\b(' + PHRASES.map(([t]) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\b';
+  let phraseUsed = new Set();
+  let phraseForce = false;
+  const appendText = (parent, str) => {
+    const re = new RegExp(PHRASE_SRC, 'gi');
+    let last = 0;
+    let m;
+    while ((m = re.exec(str))) {
+      const key = m[1].toLowerCase();
+      const href = PHRASE_HREF.get(key);
+      if (!href || (!phraseForce && phraseUsed.has(href))) continue;
+      phraseUsed.add(href);
+      if (m.index > last) parent.appendChild(document.createTextNode(str.slice(last, m.index)));
+      parent.appendChild(makeLink({ href: siteHref(href), external: false }, m[1]));
+      last = m.index + m[0].length;
+    }
+    if (last < str.length) parent.appendChild(document.createTextNode(str.slice(last)));
+  };
   const INLINE_SRC = /(\*\*[^*\n]+\*\*|__[^_\n]+__|`[^`\n]+`|\[[^\]\n]+\]\([^)\s]+\)|https?:\/\/[^\s<>()]+|\b(?:[\w-]+\/)*[\w-]+\.html(?:#[\w-]+)?|\*[^*\s][^*\n]*\*)/.source;
   const appendInline = (parent, text) => {
     const re = new RegExp(INLINE_SRC, 'g');
     let last = 0;
     let m;
     while ((m = re.exec(text))) {
-      if (m.index > last) parent.appendChild(document.createTextNode(text.slice(last, m.index)));
+      if (m.index > last) appendText(parent, text.slice(last, m.index));
       const tok = m[0];
       if (tok.startsWith('**') || tok.startsWith('__')) {
         const strong = document.createElement('strong');
-        appendInline(strong, tok.slice(2, -2));
+        let inner = tok.slice(2, -2);
+        const lead = inner.match(/^(the|our)\s+/i);
+        if (lead && PHRASE_HREF.has(inner.slice(lead[0].length).toLowerCase())) { parent.appendChild(document.createTextNode(lead[0])); inner = inner.slice(lead[0].length); }
+        phraseForce = true;
+        appendInline(strong, inner);
+        phraseForce = false;
         parent.appendChild(strong);
       } else if (tok[0] === '`') {
         const code = document.createElement('code');
@@ -1191,10 +1221,11 @@ if (revealTargets.length) {
       }
       last = m.index + tok.length;
     }
-    if (last < text.length) parent.appendChild(document.createTextNode(text.slice(last)));
+    if (last < text.length) appendText(parent, text.slice(last));
   };
   const renderMarkdown = (el, text) => {
     el.classList.add('is-md');
+    phraseUsed = new Set();
     let para = null;
     let list = null;
     const flush = () => { para = null; list = null; };
