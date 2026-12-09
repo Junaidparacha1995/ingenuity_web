@@ -1826,3 +1826,6 @@ body.theme-color-fallback *{
 .assistant-bubble.is-md a:hover{text-decoration-thickness:2px}
 .assistant-bubble.is-md code{padding:1px 5px;border-radius:6px;background:rgba(20,35,59,.07);font-size:.92em}
 html[data-theme="dark"] .assistant-bubble.is-md strong,html[data-theme="dark"] .assistant-bubble.is-md .md-h{color:#fff}
+
+.assistant-source.is-primary{padding:7px 12px;border-color:var(--orange);background:var(--orange);color:#fff;font-weight:700;box-shadow:0 6px 16px rgba(225,53,17,.25)}
+.assistant-source.is-primary:hover{background:#f04a22;border-color:#f04a22;color:#fff}

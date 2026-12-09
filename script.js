@@ -1194,6 +1194,10 @@ if (revealTargets.length) {
         phraseForce = true;
         appendInline(strong, inner);
         phraseForce = false;
+        if (!strong.querySelector('a')) {
+          const best = retrieve(inner)[0];
+          if (best && best.score >= 3 && best.href !== 'contact.html') { strong.replaceChildren(makeLink({ href: siteHref(best.href), external: false }, inner)); }
+        }
         parent.appendChild(strong);
       } else if (tok[0] === '`') {
         const code = document.createElement('code');
@@ -1278,9 +1282,10 @@ if (revealTargets.length) {
     window.requestAnimationFrame(() => { body.scrollTop = body.scrollHeight; });
     return row;
   };
-  const addSources = (docs, afterNode = null) => {
-    if (!docs.length) return;
+  const addSources = (docs, afterNode = null, cta = false) => {
+    if (!docs.length && !cta) return;
     const sourceWrap = document.createElement('div'); sourceWrap.className = 'assistant-sources';
+    if (cta) { const link = document.createElement('a'); link.className = 'assistant-source is-primary'; link.href = siteHref('contact.html#contact-form'); link.textContent = 'Contact the team \u2192'; sourceWrap.appendChild(link); }
     docs.slice(0, 3).forEach((doc) => { const link = document.createElement('a'); link.className = 'assistant-source'; link.href = siteHref(doc.href); link.textContent = doc.title; sourceWrap.appendChild(link); });
     body.insertBefore(sourceWrap, afterNode?.nextSibling || null);
   };
@@ -1315,7 +1320,18 @@ if (revealTargets.length) {
     const local = renderLocalAnswer(clean, docs);
     const keepAtBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 80;
     populateAssistantRow(pending, modelAnswer || local.text);
-    addSources(modelAnswer ? docs : local.docs.filter(Boolean), pending);
+    // Buttons under the reply: contact CTA when relevant, then the pages the reply points to.
+    const bubbleEl = pending.querySelector('.assistant-bubble');
+    const linkedHrefs = [...bubbleEl.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+    const contactBase = siteHref('contact.html');
+    const isContactDoc = (doc) => doc.href === 'contact.html';
+    const wantsContact = linkedHrefs.some((h) => h && h.startsWith(contactBase))
+      || /contact (form|the team)|strategy call|reach out|get in touch/i.test(bubbleEl.textContent)
+      || (!modelAnswer && local.docs.filter(Boolean).some(isContactDoc));
+    const linkedDocs = knowledge.filter((doc) => linkedHrefs.includes(siteHref(doc.href)));
+    const related = [...linkedDocs, ...(modelAnswer ? docs : local.docs.filter(Boolean))]
+      .filter((doc, i, all) => all.findIndex((d) => d.href === doc.href) === i && !isContactDoc(doc));
+    addSources(related, pending, wantsContact);
     if (keepAtBottom) window.requestAnimationFrame(() => { body.scrollTop = body.scrollHeight; });
   };
   const suggestions = document.createElement('div'); suggestions.className = 'assistant-suggestions';
