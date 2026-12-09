@@ -40,9 +40,9 @@
 .cw-card.is-selected .cw-label{color:#fff;}
 .cw-ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
 .cw-ic svg .dim{opacity:.28;}
-.cw-contact{display:flex;flex-direction:column;gap:14px;}
-.cw-contact .form-field{background:var(--glass-dark-bg);border-radius:14px;}
-.cw-contact .form-row{gap:14px;}
+.cw-contact{display:flex;flex-direction:column;gap:12px;}
+.cw-contact .form-field{background:var(--glass-dark-bg);border-radius:14px;padding:12px 16px;gap:6px;}
+.cw-contact .form-row{gap:12px;}
 .cw-actions{display:flex;flex-direction:column;gap:6px;margin-top:6px;}
 .cw .contact-status{margin:0;}
 @media (max-width:560px){
