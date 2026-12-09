@@ -1808,3 +1808,21 @@ body.theme-color-fallback *{
 .decision-card:hover {
   border-color: rgba(255,255,255,.12);
 }
+
+/* Assistant chat: keep long text inside the bubble and style markdown replies */
+.assistant-bubble{min-width:0;overflow-wrap:anywhere;word-break:break-word}
+.assistant-message:not(.user) .assistant-bubble{max-width:calc(100% - 37px)}
+.assistant-bubble.is-md{white-space:normal}
+.assistant-bubble.is-md p{margin:0 0 .7em}
+.assistant-bubble.is-md > :last-child{margin-bottom:0}
+.assistant-bubble.is-md ul,.assistant-bubble.is-md ol{margin:0 0 .7em;padding-left:1.3em}
+.assistant-bubble.is-md ul{list-style:disc}
+.assistant-bubble.is-md ol{list-style:decimal}
+.assistant-bubble.is-md li{margin:0 0 .35em;padding-left:.15em}
+.assistant-bubble.is-md li::marker{color:var(--orange);font-weight:700}
+.assistant-bubble.is-md strong{color:var(--navy);font-weight:700}
+.assistant-bubble.is-md .md-h{font:700 13.5px/1.4 'Manrope',sans-serif;color:var(--navy)}
+.assistant-bubble.is-md a{color:var(--orange);font-weight:600;text-decoration:underline;text-underline-offset:2px}
+.assistant-bubble.is-md a:hover{text-decoration-thickness:2px}
+.assistant-bubble.is-md code{padding:1px 5px;border-radius:6px;background:rgba(20,35,59,.07);font-size:.92em}
+html[data-theme="dark"] .assistant-bubble.is-md strong,html[data-theme="dark"] .assistant-bubble.is-md .md-h{color:#fff}

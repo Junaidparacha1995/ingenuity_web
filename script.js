@@ -1116,6 +1116,115 @@ if (revealTargets.length) {
     }
   };
   const close = () => { root.classList.remove('is-open'); launcher.setAttribute('aria-expanded', 'false'); };
+  // Minimal, XSS-safe markdown for assistant replies. It builds DOM nodes and never uses innerHTML.
+  const linkLabel = (path) => {
+    const clean = path.split('#')[0];
+    const doc = knowledge.find((d) => d.href.split('#')[0] === clean);
+    if (doc) return doc.title;
+    if (/^contact(\.html)?$/.test(clean)) return 'Contact form';
+    const name = clean.split('/').pop().replace(/\.html$/, '').replace(/[-_]+/g, ' ').trim();
+    return name ? name.replace(/\b\w/g, (c) => c.toUpperCase()) : 'Page';
+  };
+  const resolveLink = (raw) => {
+    const value = String(raw || '').trim();
+    let path = '';
+    let hash = '';
+    if (/^https?:\/\//i.test(value)) {
+      let u;
+      try { u = new URL(value); } catch (e) { return null; }
+      if (!/(^|\.)ingenuitysys\.com$/i.test(u.hostname)) {
+        return { href: u.href, label: u.hostname.replace(/^www\./, ''), external: true };
+      }
+      path = u.pathname.replace(/^\/+/, '');
+      hash = u.hash;
+    } else if (/^[\w./-]+(?:#[\w-]*)?$/.test(value) && !/^(javascript|data|vbscript):/i.test(value)) {
+      const [pathPart, hashPart] = value.split('#');
+      path = pathPart.replace(/^(\.\/|\/)+/, '');
+      hash = hashPart ? `#${hashPart}` : '';
+    } else return null;
+    if (!path) path = 'index.html';
+    else if (!/\.[a-z0-9]+$/i.test(path)) path += '.html';
+    return { href: siteHref(path + hash), label: linkLabel(path + hash), external: false };
+  };
+  const makeLink = (info, label) => {
+    const a = document.createElement('a');
+    a.href = info.href;
+    a.textContent = label || info.label;
+    if (info.external) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+    return a;
+  };
+  const INLINE_SRC = /(\*\*[^*\n]+\*\*|__[^_\n]+__|`[^`\n]+`|\[[^\]\n]+\]\([^)\s]+\)|https?:\/\/[^\s<>()]+|\b(?:[\w-]+\/)*[\w-]+\.html(?:#[\w-]+)?|\*[^*\s][^*\n]*\*)/.source;
+  const appendInline = (parent, text) => {
+    const re = new RegExp(INLINE_SRC, 'g');
+    let last = 0;
+    let m;
+    while ((m = re.exec(text))) {
+      if (m.index > last) parent.appendChild(document.createTextNode(text.slice(last, m.index)));
+      const tok = m[0];
+      if (tok.startsWith('**') || tok.startsWith('__')) {
+        const strong = document.createElement('strong');
+        appendInline(strong, tok.slice(2, -2));
+        parent.appendChild(strong);
+      } else if (tok[0] === '`') {
+        const code = document.createElement('code');
+        code.textContent = tok.slice(1, -1);
+        parent.appendChild(code);
+      } else if (tok[0] === '[') {
+        const parts = tok.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+        const info = parts && resolveLink(parts[2]);
+        if (info) parent.appendChild(makeLink(info, parts[1]));
+        else parent.appendChild(document.createTextNode(parts ? parts[1] : tok));
+      } else if (/^https?:/i.test(tok)) {
+        const trail = (tok.match(/[.,;:!?]+$/) || [''])[0];
+        const info = resolveLink(trail ? tok.slice(0, -trail.length) : tok);
+        if (info) parent.appendChild(makeLink(info));
+        else parent.appendChild(document.createTextNode(tok));
+        if (trail) parent.appendChild(document.createTextNode(trail));
+      } else if (tok[0] === '*') {
+        const em = document.createElement('em');
+        appendInline(em, tok.slice(1, -1));
+        parent.appendChild(em);
+      } else {
+        const info = resolveLink(tok);
+        if (info) parent.appendChild(makeLink(info));
+        else parent.appendChild(document.createTextNode(tok));
+      }
+      last = m.index + tok.length;
+    }
+    if (last < text.length) parent.appendChild(document.createTextNode(text.slice(last)));
+  };
+  const renderMarkdown = (el, text) => {
+    el.classList.add('is-md');
+    let para = null;
+    let list = null;
+    const flush = () => { para = null; list = null; };
+    String(text).replace(/\r\n?/g, '\n').split('\n').forEach((raw) => {
+      const line = raw.replace(/\s+$/, '');
+      if (!line.trim() || /^\s*([-*_])\1{2,}\s*$/.test(line)) { flush(); return; }
+      let m;
+      if ((m = line.match(/^\s{0,3}#{1,6}\s+(.*)$/))) {
+        flush();
+        const h = document.createElement('p');
+        h.className = 'md-h';
+        appendInline(h, m[1]);
+        el.appendChild(h);
+        return;
+      }
+      const bullet = line.match(/^\s*[-*•]\s+(.*)$/);
+      const numbered = bullet ? null : line.match(/^\s*\d+[.)]\s+(.*)$/);
+      if (bullet || numbered) {
+        const tag = bullet ? 'UL' : 'OL';
+        if (!list || list.tagName !== tag) { flush(); list = document.createElement(tag.toLowerCase()); el.appendChild(list); }
+        const li = document.createElement('li');
+        appendInline(li, (bullet || numbered)[1]);
+        list.appendChild(li);
+        return;
+      }
+      if (!para) { flush(); para = document.createElement('p'); el.appendChild(para); }
+      else para.appendChild(document.createElement('br'));
+      appendInline(para, line.trim());
+    });
+  };
   const populateAssistantRow = (row, text, user = false) => {
     row.className = `assistant-message${user ? ' user' : ''}`;
     row.replaceChildren();
@@ -1127,7 +1236,8 @@ if (revealTargets.length) {
     }
     const bubble = document.createElement('div');
     bubble.className = 'assistant-bubble';
-    bubble.textContent = text;
+    if (user) bubble.textContent = text;
+    else renderMarkdown(bubble, text);
     row.appendChild(bubble);
     return row;
   };
