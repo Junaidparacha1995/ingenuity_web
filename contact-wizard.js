@@ -90,14 +90,14 @@
     backBtn.hidden = idx === 0;
   }
 
-  function buildPanel(step) {
+  function buildPanel(step, measure) {
     const panel = document.createElement('div');
     panel.className = 'cw-panel';
     const titleId = `cw-title-${step.key}`;
     panel.innerHTML = `<h2 class="cw-title" id="${titleId}" tabindex="-1"></h2>${step.hint ? '<p class="cw-hint"></p>' : '<p class="cw-hint" hidden></p>'}`;
     panel.querySelector('.cw-title').textContent = step.title;
     if (step.hint) panel.querySelector('.cw-hint').textContent = step.hint;
-    if (step.final) { panel.appendChild(contactPanel); return panel; }
+    if (step.final) { panel.appendChild(measure ? contactPanel.cloneNode(true) : contactPanel); return panel; }
     const group = document.createElement('div');
     group.className = 'cw-options';
     group.setAttribute('role', 'radiogroup');
@@ -154,6 +154,29 @@
     setTimeout(() => show(idx + 1, 1), reduceMotion ? 0 : 280);
   }
 
+  // Keep the form area as tall as its tallest step so the page below never jumps.
+  function lockHeight() {
+    stage.style.minHeight = '';
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:absolute;left:0;right:0;visibility:hidden;pointer-events:none;';
+    stage.appendChild(probe);
+    let tallest = 0;
+    steps.forEach((step) => {
+      const panel = buildPanel(step, true);
+      panel.style.animation = 'none';
+      probe.appendChild(panel);
+      tallest = Math.max(tallest, panel.offsetHeight);
+      panel.remove();
+    });
+    probe.remove();
+    stage.style.minHeight = tallest + 'px';
+  }
+  let resizeTimer;
+  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(lockHeight, 150); });
+  window.addEventListener('load', lockHeight);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(lockHeight);
+
   backBtn.addEventListener('click', () => { if (!busy && idx > 0) show(idx - 1, -1); });
+  lockHeight();
   show(0, 1);
 })();
